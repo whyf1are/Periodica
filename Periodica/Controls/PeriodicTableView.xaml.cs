@@ -1,7 +1,6 @@
 ﻿using System;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Bluegrams.Periodica.Data;
 using Bluegrams.Periodica.ViewModels;
 using System.ComponentModel;
 using Bluegrams.Periodica.Helpers;
@@ -11,6 +10,8 @@ namespace Bluegrams.Periodica.Controls
 {
     public sealed partial class PeriodicTableView : PeriodicTableControl
     {
+        private bool hasElements;
+
         public PeriodicTableView()
         {
             this.InitializeComponent();
@@ -24,8 +25,8 @@ namespace Bluegrams.Periodica.Controls
 
         protected override void OnPeriodicTableChanged(PeriodicTableViewModel periodicTable)
         {
-            Grid grid = this.gridMain;
-            if (grid.Children.Count > 30) return;
+            if (hasElements || periodicTable == null) return;
+            hasElements = true;
             foreach (ElementViewModel elem in periodicTable)
             {
                 ElementBox box = new ElementBox();
@@ -42,9 +43,19 @@ namespace Bluegrams.Periodica.Controls
                 {
                     box.SetDisplayedProperty(Settings.Instance.DisplayedProperty);
                 };
-                Grid.SetColumn(box, TablePositionConverter.Convert((Element)elem, "Group"));
-                Grid.SetRow(box, TablePositionConverter.Convert((Element)elem, "Period"));
-                grid.Children.Add(box);
+                TablePositionConverter.GetPosition(elem.Element, out int column, out int row);
+                Grid.SetColumn(box, column);
+                Grid.SetRow(box, row);
+                if (TablePositionConverter.IsDetached(elem.Element.AtomicNumber))
+                {
+                    gridSeries.Children.Add(box);
+                }
+                else
+                {
+                    box.Width = double.NaN;
+                    box.HorizontalAlignment = HorizontalAlignment.Stretch;
+                    gridMain.Children.Add(box);
+                }
             }
         }
 
