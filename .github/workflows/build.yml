@@ -1,10 +1,8 @@
 name: Build Periodica
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: windows-2022
@@ -12,13 +10,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: microsoft/setup-msbuild@v2
       - name: Build Windows package
-        run: >
-          msbuild Periodica.sln /restore
-          /p:Configuration=Release /p:Platform=x64
-          /p:TargetPlatformVersion=10.0.19041.0
-          /p:GenerateAppxPackageOnBuild=true /p:AppxBundle=Never
-          /p:UapAppxPackageBuildMode=SideloadOnly
-          /p:AppxPackageSigningEnabled=false
+        shell: pwsh
+        run: |
+          @'
+          <Project>
+            <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Periodica'">
+              <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+            </PropertyGroup>
+          </Project>
+          '@ | Set-Content -Encoding utf8 Directory.Build.props
+          msbuild Periodica.sln /restore /p:Configuration=Release /p:Platform=x64 /p:TargetPlatformVersion=10.0.19041.0 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageSigningEnabled=false
+          exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         with:
           name: Periodica-x64
