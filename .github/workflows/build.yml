@@ -17,6 +17,39 @@ jobs:
             <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Periodica'">
               <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
             </PropertyGroup>
+            <Target Name="RemoveMissingElementPhotos" BeforeTargets="PrepareForBuild" Condition="'$(MSBuildProjectName)' == 'Periodica'">
+              <ItemGroup>
+                <Content Remove="@(Content)" Condition="$([System.String]::Copy('%(Content.Identity)').StartsWith('ImgElements\')) and !Exists('%(Content.Identity)')" />
+              </ItemGroup>
+            </Target>
+          </Project>
+          '@ | Set-Content -Encoding utf8 Directory.Build.props
+          msbuild Periodica.sln /restore /p:Configuration=Release /p:Platform=x64 /p:TargetPlatformVersion=10.0.19041.0 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageSigningEnabled=false
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Periodica-x64
+          path: '**/AppPackages/**'
+          if-no-files-found: error
+name: Build Periodica
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build Windows package
+        shell: pwsh
+        run: |
+          @'
+          <Project>
+            <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Periodica'">
+              <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+            </PropertyGroup>
           </Project>
           '@ | Set-Content -Encoding utf8 Directory.Build.props
           msbuild Periodica.sln /restore /p:Configuration=Release /p:Platform=x64 /p:TargetPlatformVersion=10.0.19041.0 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageSigningEnabled=false
