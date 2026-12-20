@@ -9,18 +9,34 @@ namespace Bluegrams.Periodica.ViewModels
 {
     public static class TablePositionConverter
     {
-        public static int Convert(Element element, string parameter)
+        public static bool IsDetached(int atomicNumber)
         {
-            bool isGroup = parameter == "Group";
-            if (element.Category == ElementCategory.Lanthanoid)
+            return (atomicNumber >= 58 && atomicNumber <= 71) ||
+                   (atomicNumber >= 90 && atomicNumber <= 103);
+        }
+
+        public static void GetPosition(Element element, out int column, out int row)
+        {
+            int number = element.AtomicNumber;
+            if (number >= 58 && number <= 71)
             {
-                return isGroup ? element.AtomicNumber - 53 : 9;
+                column = number - 57;
+                row = 0;
+                return;
             }
-            else if (element.Category ==  ElementCategory.Actinoid)
+            if (number >= 90 && number <= 103)
             {
-                return isGroup ? element.AtomicNumber - 85 : 10;
+                column = number - 89;
+                row = 1;
+                return;
             }
-            else return isGroup ? (int)element.Group : element.Period;
+
+            int group = (int)element.Group;
+            int period = element.Period;
+            // Groups 11–18 share columns I–VIII with groups 1–8.
+            column = group > 10 ? group - 10 : group;
+            // In the long periods, I–II A and III–VIII B occupy the first row.
+            row = period < 4 ? period : 2 * period - 4 + (group > 10 ? 1 : 0);
         }
     }
 
